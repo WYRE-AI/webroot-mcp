@@ -227,7 +227,8 @@ describe('credential validation (before any network call)', () => {
     ['WEBROOT_CLIENT_ID', 'bad\r\nX-Injected: 1'],
     ['WEBROOT_CLIENT_SECRET', 'bad\nsecret'],
     ['WEBROOT_USERNAME', 'user name@example.com'],
-    ['WEBROOT_PASSWORD', 'bad\u0000password'],
+    // process.env cannot hold NUL, so use another control character.
+    ['WEBROOT_PASSWORD', 'bad\u0007password'],
     ['WEBROOT_GSM_KEY', '../../admins'],
     ['WEBROOT_GSM_KEY', 'AAAA/BBBB'],
     ['WEBROOT_GSM_KEY', 'AAAA%2FBBBB'],

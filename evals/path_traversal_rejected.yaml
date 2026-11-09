@@ -1,0 +1,19 @@
+name: a path-traversal ID is rejected before any upstream call
+server:
+  command: node
+  args: [dist/index.js]
+  env:
+    WEBROOT_CLIENT_ID: eval_client_id_not_real
+    WEBROOT_CLIENT_SECRET: eval-client-secret-not-real-0000
+    WEBROOT_USERNAME: eval-user@example.com
+    WEBROOT_PASSWORD: Eval-Password-Not-Real-0000
+    WEBROOT_GSM_KEY: EVAL-AAAA-BBBB-CCCC-DDDD
+assert:
+  tool: webroot_endpoints_get
+  args:
+    siteId: "../admins"
+    endpointId: "x"
+  expect:
+    is_error: true
+    contains: ["siteId"]
+timeout: 30s
