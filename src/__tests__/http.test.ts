@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveCredentials } from '../client.js';
 import { isGatewayMode, resetGatewayLock } from '../config.js';
@@ -214,6 +214,29 @@ describe('HTTP transport', () => {
       (err: Error & { cause?: { code?: string } }) => err.cause?.code,
     );
     expect([413, 'EPIPE', 'ECONNRESET']).toContain(outcome);
+  });
+
+  it('answers 400 to a request target new URL() cannot parse, without an unhandled rejection', async () => {
+    const port = await listen();
+    const rejections: unknown[] = [];
+    const onRejection = (reason: unknown) => rejections.push(reason);
+    process.on('unhandledRejection', onRejection);
+    try {
+      // fetch() would normalize the target, so write the request line by hand.
+      const statusLine = await new Promise<string>((resolve, reject) => {
+        const socket = connect(port, '127.0.0.1', () => socket.write('GET //h:99999/ HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n'));
+        let data = '';
+        socket.setTimeout(3_000, () => socket.destroy(new Error(`no response; got: ${JSON.stringify(data)}`)));
+        socket.on('data', (chunk) => (data += chunk.toString()));
+        socket.on('end', () => resolve(data.split('\r\n')[0]));
+        socket.on('error', reject);
+      });
+      expect(statusLine).toBe('HTTP/1.1 400 Bad Request');
+      await new Promise((r) => setImmediate(r));
+      expect(rejections).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onRejection);
+    }
   });
 
   it('rejects non-POST methods', async () => {

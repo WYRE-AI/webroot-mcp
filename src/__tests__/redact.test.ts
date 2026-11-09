@@ -11,6 +11,50 @@ describe('redaction', () => {
     expect(redactText('tok eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4')).toBe(`tok ${REDACTED}`);
   });
 
+  describe('JWT-shaped tokens', () => {
+    // Built at runtime so no JWT-shaped literal sits in the source for secret scanners.
+    const jwt = (seed: string) => ['eyJ' + seed + 'hdr0000', 'eyJ' + seed + 'payload', seed + 'signature0'].join('.');
+    const a = jwt('a');
+    const b = jwt('b');
+    const c = jwt('c');
+    const parts = (token: string) => token.split('.');
+    const expectNoPart = (out: string, ...tokens: string[]) => {
+      for (const token of tokens) for (const part of parts(token)) expect(out).not.toContain(part);
+    };
+
+    it('redacts a JWT glued to the text before it, keeping that text', () => {
+      expect(redactText(`id=x${a};`)).toBe(`id=x${REDACTED};`);
+    });
+
+    it('redacts back-to-back JWTs with nothing between them', () => {
+      const out = redactText(`${a}${b}${c}`);
+      expect(out.startsWith(REDACTED)).toBe(true);
+      expectNoPart(out, a, b, c);
+    });
+
+    it('redacts JWTs joined by a dot or a separator', () => {
+      expectNoPart(redactText(`${a}.${b}`), a, b);
+      expect(redactText(`${a} ${b},${c}`)).toBe(`${REDACTED} ${REDACTED},${REDACTED}`);
+    });
+
+    it('redacts glued JWTs inside rendered JSON', () => {
+      const out = renderSafe({ Notes: `see x${a}${b}` }, 10_000);
+      expect(JSON.parse(out)).toEqual({ Notes: `see x${REDACTED}` });
+    });
+
+    it('leaves ordinary text untouched', () => {
+      for (const text of [
+        'unityapi.webrootcloudav.com/service/api/console/gsm',
+        'Agent 9.0.39.80 on PC-1.contoso.local reported 0 threats',
+        'eyJ alone, eyJshort.abc.def, and eyJaaaaaaaa.bbbbbbb.cccccccc (middle segment too short)',
+        'Basic plan, keycode AAAA-BBBB-CCCC',
+        '',
+      ]) {
+        expect(redactText(text)).toBe(text);
+      }
+    });
+  });
+
   it('ignores known secrets shorter than 4 characters (would shred normal text)', () => {
     expect(redactText('a b c', ['a'])).toBe('a b c');
   });
