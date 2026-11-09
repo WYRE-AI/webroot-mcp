@@ -18,5 +18,5 @@ jobs:
     uses: wyre-technology/.github/.github/workflows/mcp-assert.yml@06856d54d8829929e387523e6c1767d54416e978 # main
     with:
       entry: dist/index.js
-      canary-tool: webroot_health_ping
+      canary-tool: webroot_console_get
       extra-suite: evals
