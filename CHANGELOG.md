@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- JWT redaction is now a single linear scan instead of the `eyJ...\....\...` regex, which was quadratic on text such as `-eyJ-eyJ...` (a 1 MB value took over a minute; 4 MB now takes about 8 ms). JWTs glued to preceding text or to each other are now fully redacted.
+- Oversized list pages are redacted once and then measured, instead of re-redacted on every binary-search step. The item array is now written after the paging fields.
+- A list page whose first item alone exceeds the response cap now returns that item cut, as marked text, in `truncated_item` (paging fields kept) instead of an empty page.
+- The HTTP transport answers `400` to a request target that `new URL()` cannot parse (for example `//h:99999/`) instead of leaving an unhandled rejection and no response.
+
 ### Added
 
 - Read-only MCP server for the Webroot (OpenText) Unity API with 25 `read`-tier tools covering the GSM console, sites, endpoints, groups, policies, threat history, agent command history, admins, Web Threat Shield blocked URLs, DNS Protection, SkyStatus agent status, and the per-site usage report (WYREAI-517).

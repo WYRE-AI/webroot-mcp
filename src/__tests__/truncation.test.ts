@@ -55,6 +55,20 @@ describe('truncation keeps pagination intact', () => {
     expect(JSON.parse(out)).toMatchObject({ PageNr: 1, truncated: true });
   });
 
+  it('cuts a single oversized first item as marked text instead of returning an empty page', () => {
+    const secret = FAKE_CREDS.password;
+    const big = { EndpointId: 'ep-big', Notes: `${secret} ${'x'.repeat(CAP * 3)}` };
+    const body = { Endpoints: [big, { EndpointId: 'ep-small' }], ContinuationToken: 'next-tok-abc', PageNr: 3 };
+    const out = renderSafe(body, CAP, [secret]);
+    expect(out.length).toBeLessThanOrEqual(CAP);
+    expect(out).not.toContain(secret);
+    const parsed = JSON.parse(out);
+    expect(parsed).toMatchObject({ ContinuationToken: 'next-tok-abc', PageNr: 3, truncated: true, returned_items: 0, total_items_in_page: 2, Endpoints: [] });
+    expect(parsed.truncated_item.startsWith('{"EndpointId":"ep-big","Notes":"[REDACTED] xxx')).toBe(true);
+    expect(parsed.truncated_item.length).toBeGreaterThan(CAP / 2);
+    expect(parsed.truncation_hint).toMatch(/truncated_item/);
+  });
+
   it('string-truncates objects with more than one array or none', () => {
     expect(renderSafe({ a: ['x'.repeat(CAP)], b: ['y'] }, CAP)).toMatch(/\[truncated: \d+ more characters omitted/);
     expect(renderSafe({ id: 'c1', blob: 'x'.repeat(CAP * 2) }, CAP)).toMatch(/\[truncated: \d+ more characters omitted/);
