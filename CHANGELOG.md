@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Bump vite to 7.3.8 (via lockfile refresh) to fix CVE-2026-140097 / GHSA-p4f5-76q4-ffq7 in the dev server (WYREAI-2194).
+
 ### Fixed
 
 - JWT redaction is now a single linear scan instead of the `eyJ...\....\...` regex, which was quadratic on text such as `-eyJ-eyJ...` (a 1 MB value took over a minute; 4 MB now takes about 8 ms). JWTs glued to preceding text or to each other are now fully redacted.
