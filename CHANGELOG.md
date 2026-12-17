@@ -24,3 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OAuth 2.0 password-grant client with in-memory token cache, rotating refresh tokens, `invalid_grant` fallback, and a single retry on `401`. Only the `Console.GSM`, `SkyStatus.GSM`, `SkyStatus.Site` and `SkyStatus.Reporting` scopes are requested.
 - Gateway mode that reads credentials only from the `X-Webroot-Client-Id`, `X-Webroot-Client-Secret`, `X-Webroot-Username`, `X-Webroot-Password` and `X-Webroot-Gsm-Key` headers.
 - Fixed-host security contract: exact origin and path check, refused redirects, path-segment validation, a 4 MiB bounded read, credential and token redaction, S2S verification with fail-closed startup, and narrowing through `X-Conduit-Tool-Tiers`.
+
+### Changed
+
+- Release images are now signed with cosign keyless signing (Sigstore, GitHub OIDC), by digest. The release workflow pin moves to `WYRE-AI/reusable-workflows@4c8ca03`, and the caller grants `actions: read` where it was missing. See "Verifying the image" in the README.
+
